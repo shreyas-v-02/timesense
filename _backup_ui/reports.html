@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Export Reports{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- ── Filter Form ─────────────────────────────────────────────────────────── -->
+  <div class="col-lg-5">
+    <div class="card-glass">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-funnel-fill me-2 text-primary"></i>Report Filters</h5>
+      </div>
+      <div class="card-glass-body">
+        <form id="filterForm">
+          {% if current_user.is_manager() %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Employee</label>
+            <select class="form-control form-control-custom" name="user_id" id="f_user">
+              <option value="">All Employees</option>
+              {% for u in users %}
+              <option value="{{ u.id }}">{{ u.name }} ({{ u.department }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Project</label>
+            <select class="form-control form-control-custom" name="project_id" id="f_proj">
+              <option value="">All Projects</option>
+              {% for p in projects %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-6">
+              <label class="form-label fw-semibold">From Date</label>
+              <input type="date" class="form-control form-control-custom" id="f_start" name="start" />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">To Date</label>
+              <input type="date" class="form-control form-control-custom" id="f_end" name="end" value="{{ today }}" />
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-6">
+              <button type="button" class="btn btn-success w-100 btn-export" onclick="exportFile('csv')">
+                <i class="bi bi-file-earmark-spreadsheet-fill me-2"></i>Export CSV
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="btn btn-danger w-100 btn-export" onclick="exportFile('pdf')">
+                <i class="bi bi-file-earmark-pdf-fill me-2"></i>Export PDF
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function exportFile(fmt) {
+    const params = new URLSearchParams();
+    const form = document.getElementById('filterForm');
+
+    ['f_user', 'f_proj', 'f_start', 'f_end'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value) {
+        // Map field IDs to param names
+        const map = { f_user: 'user_id', f_proj: 'project_id', f_start: 'start', f_end: 'end' };
+        params.set(map[id], el.value);
+      }
+    });
+
+    const url = `/export/${fmt}?${params.toString()}`;
+    window.location.href = url;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Export Reports{% endblock %}
+
+{% block content %}
+<!-- ── Page Header ────────────────────────────────────────────────────────── -->
+<div class="mb-4">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-1" style="color:var(--text-primary);letter-spacing:-0.02em;">
+        Timesheet Reporting & Exports
+      </h4>
+      <p class="text-muted mb-0 small">
+        Filter timesheet entries by employee, project, or date interval, and generate instant CSV or PDF reports.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- ── Filter Card ─────────────────────────────────────────────────────────── -->
+  <div class="col-lg-6">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5>
+          <i class="bi bi-funnel-fill me-2 text-primary"></i>Report Parameters
+        </h5>
+        <span class="badge bg-light text-secondary border small">Filters</span>
+      </div>
+      <div class="card-glass-body">
+        <form id="filterForm">
+          {% if current_user.is_manager() %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="f_user">
+              <span>Employee</span>
+              <span class="text-muted small fw-normal">Manager view</span>
+            </label>
+            <div class="input-group-custom">
+              <i class="bi bi-person input-icon"></i>
+              <select class="form-control form-control-custom" name="user_id" id="f_user">
+                <option value="">All Employees</option>
+                {% for u in users %}
+                <option value="{{ u.id }}">{{ u.name }} ({{ u.department }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="f_proj">
+              <span>Project</span>
+            </label>
+            <div class="input-group-custom">
+              <i class="bi bi-kanban input-icon"></i>
+              <select class="form-control form-control-custom" name="project_id" id="f_proj">
+                <option value="">All Projects</option>
+                {% for p in projects %}
+                <option value="{{ p.id }}">{{ p.name }}{% if p.client %} — {{ p.client }}{% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Date Filters -->
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" for="f_start">From Date</label>
+              <div class="input-group-custom">
+                <i class="bi bi-calendar-event input-icon"></i>
+                <input type="date" class="form-control form-control-custom" id="f_start" name="start" />
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label fw-semibold" for="f_end">To Date</label>
+              <div class="input-group-custom">
+                <i class="bi bi-calendar-check input-icon"></i>
+                <input type="date" class="form-control form-control-custom" id="f_end" name="end" value="{{ today }}" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Date Range Presets -->
+          <div class="mb-4">
+            <label class="form-label small text-muted mb-2">Quick Date Presets</label>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-xs btn-outline-secondary py-1 px-2" style="font-size:0.75rem;border-radius:6px;" onclick="setDatePreset('today')">Today</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary py-1 px-2" style="font-size:0.75rem;border-radius:6px;" onclick="setDatePreset('week')">This Week</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary py-1 px-2" style="font-size:0.75rem;border-radius:6px;" onclick="setDatePreset('month')">This Month</button>
+              <button type="button" class="btn btn-xs btn-outline-secondary py-1 px-2" style="font-size:0.75rem;border-radius:6px;" onclick="setDatePreset('all')">All Time</button>
+            </div>
+          </div>
+
+          <div class="p-3 bg-light rounded-3 border">
+            <div class="d-flex align-items-center gap-2 text-muted small">
+              <i class="bi bi-info-circle text-primary fs-6"></i>
+              <span>Select any combination of parameters above. Leave blank to export all matching records.</span>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Export Action Cards ────────────────────────────────────────────────── -->
+  <div class="col-lg-6">
+    <div class="d-flex flex-column gap-4 h-100">
+      <!-- CSV Export Card -->
+      <div class="card-glass flex-grow-1">
+        <div class="card-glass-body p-4 d-flex align-items-start gap-3">
+          <div class="p-3 rounded-3 bg-success-light text-success border border-success-subtle shadow-xs" style="font-size:2rem;width:56px;height:56px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="bi bi-filetype-csv"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <h5 class="fw-bold mb-0 text-dark">Spreadsheet Export (.CSV)</h5>
+              <span class="badge bg-success-soft">Raw Data</span>
+            </div>
+            <p class="text-muted small mb-3">
+              Standard comma-separated file suitable for Excel, Google Sheets, ERP imports, and payroll audits. Includes all task metadata and AI confidence scores.
+            </p>
+            <button type="button" class="btn btn-success btn-export shadow-sm" onclick="exportFile('csv')">
+              <i class="bi bi-download me-1"></i>
+              <span>Download CSV File</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PDF Export Card -->
+      <div class="card-glass flex-grow-1">
+        <div class="card-glass-body p-4 d-flex align-items-start gap-3">
+          <div class="p-3 rounded-3 bg-danger-light text-danger border border-danger-subtle shadow-xs" style="font-size:2rem;width:56px;height:56px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <i class="bi bi-filetype-pdf"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <h5 class="fw-bold mb-0 text-dark">Document Summary (.PDF)</h5>
+              <span class="badge bg-danger-soft">Print & Billing</span>
+            </div>
+            <p class="text-muted small mb-3">
+              Formatted A4 document generated via ReportLab with executive headers, date period stamps, employee breakdowns, and project billing tables.
+            </p>
+            <button type="button" class="btn btn-danger btn-export shadow-sm" onclick="exportFile('pdf')">
+              <i class="bi bi-file-earmark-pdf me-1"></i>
+              <span>Download PDF Document</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function setDatePreset(preset) {
+    const startEl = document.getElementById('f_start');
+    const endEl = document.getElementById('f_end');
+    const today = new Date();
+    
+    function formatDate(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    const todayStr = formatDate(today);
+
+    if (preset === 'today') {
+      startEl.value = todayStr;
+      endEl.value = todayStr;
+    } else if (preset === 'week') {
+      const dayOfWeek = today.getDay(); // 0 is Sun
+      const distanceToMon = (dayOfWeek + 6) % 7;
+      const monday = new Date(today);
+      monday.setDate(today.getDate() - distanceToMon);
+      startEl.value = formatDate(monday);
+      endEl.value = todayStr;
+    } else if (preset === 'month') {
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      startEl.value = formatDate(firstDay);
+      endEl.value = todayStr;
+    } else if (preset === 'all') {
+      startEl.value = '';
+      endEl.value = '';
+    }
+  }
+
+  function exportFile(fmt) {
+    const params = new URLSearchParams();
+
+    ['f_user', 'f_proj', 'f_start', 'f_end'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value) {
+        const map = { f_user: 'user_id', f_proj: 'project_id', f_start: 'start', f_end: 'end' };
+        params.set(map[id], el.value);
+      }
+    });
+
+    const url = `/export/${fmt}?${params.toString()}`;
+    window.location.href = url;
+  }
+</script>
+{% endblock %}

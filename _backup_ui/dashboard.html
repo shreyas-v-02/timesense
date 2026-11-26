@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block title %}My Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block content %}
+<!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><i class="bi bi-clock-history"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ "%.1f"|format(week_hours) }}h</div>
+        <div class="kpi-label">This Week</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><i class="bi bi-calendar-month"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ "%.1f"|format(month_hours) }}h</div>
+        <div class="kpi-label">This Month</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon"><i class="bi bi-robot"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ entries|length }}</div>
+        <div class="kpi-label">Recent Entries</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-orange">
+      <div class="kpi-icon"><i class="bi bi-bar-chart-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ cat_labels|length }}</div>
+        <div class="kpi-label">Categories Used</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts Row ─────────────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Hours by Category</h5>
+        <span class="badge bg-primary-soft text-primary">This Month</span>
+      </div>
+      <div class="card-glass-body" style="height:280px">
+        {% if cat_labels %}
+          <canvas id="catPie"></canvas>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-pie-chart"></i>
+            <p>No data yet — log your first task!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-plus-circle-fill me-2 text-success"></i>Quick Log</h5>
+        <a href="{{ url_for('timesheet.log_task') }}" class="btn btn-sm btn-success">
+          <i class="bi bi-plus"></i> Full Form
+        </a>
+      </div>
+      <div class="card-glass-body">
+        <div class="quick-log-hint">
+          <div class="hint-icon">🤖</div>
+          <div>
+            <strong>AI Auto-Tagging Ready</strong>
+            <p class="text-muted mb-0 small">Type your task description and our NLP engine will instantly suggest the right category.</p>
+          </div>
+        </div>
+        <a href="{{ url_for('timesheet.log_task') }}" class="btn btn-primary-custom w-100 mt-3">
+          <i class="bi bi-pencil-square me-2"></i>Log a New Task
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Recent Entries Table ───────────────────────────────────────────────── -->
+<div class="card-glass">
+  <div class="card-glass-header">
+    <h5><i class="bi bi-table me-2 text-info"></i>Recent Timesheet Entries</h5>
+    <a href="{{ url_for('timesheet.log_task') }}" class="btn btn-sm btn-primary">
+      <i class="bi bi-plus"></i> Add Entry
+    </a>
+  </div>
+  <div class="card-glass-body p-0">
+    {% if entries %}
+    <div class="table-responsive">
+      <table class="table table-hover ts-table mb-0">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Project</th>
+            <th>Category</th>
+            <th>Hours</th>
+            <th>Description</th>
+            <th>AI Tag</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in entries %}
+          <tr>
+            <td><span class="date-badge">{{ e.date.strftime('%d %b') }}</span></td>
+            <td class="fw-semibold">{{ e.project.name if e.project else '—' }}</td>
+            <td>
+              {% if e.category %}
+                <span class="cat-badge" style="background:{{ e.category.color }}22;color:{{ e.category.color }};border-color:{{ e.category.color }}44">
+                  {{ e.category.name }}
+                </span>
+              {% else %}
+                <span class="cat-badge bg-secondary-subtle text-secondary">Untagged</span>
+              {% endif %}
+            </td>
+            <td><strong>{{ "%.1f"|format(e.hours|float) }}h</strong></td>
+            <td class="text-muted small">{{ e.description[:60] }}{% if e.description|length > 60 %}…{% endif %}</td>
+            <td>
+              {% if e.ai_suggested_category %}
+                <span class="ai-badge">
+                  🤖 {{ e.ai_suggested_category }}
+                  <small>({{ (e.ai_confidence|float * 100)|int }}%)</small>
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('timesheet.delete_entry', entry_id=e.id) }}"
+                    onsubmit="return confirm('Delete this entry?')" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-danger">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5">
+      <i class="bi bi-clipboard2-x"></i>
+      <p>No entries yet. <a href="{{ url_for('timesheet.log_task') }}">Log your first task →</a></p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if cat_labels %}
+const catCtx = document.getElementById('catPie');
+new Chart(catCtx, {
+  type: 'doughnut',
+  data: {
+    labels: {{ cat_labels | tojson }},
+    datasets: [{
+      data:            {{ cat_hours | tojson }},
+      backgroundColor: {{ cat_colors | tojson }},
+      borderWidth: 2,
+      borderColor: '#1e2235',
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#a0aec0', padding: 16, font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}h` } }
+    },
+    cutout: '65%',
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

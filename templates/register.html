@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}Create Account{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <!-- ── Left Branding Showcase ────────────────────────────────────────────── -->
+  <div class="auth-left">
+    <div>
+      <div class="d-inline-flex align-items-center gap-2 mb-3">
+        <div class="brand-icon-wrapper" style="width:44px;height:44px;font-size:1.35rem;">
+          <i class="bi bi-stopwatch"></i>
+        </div>
+        <span class="fs-4 fw-bold text-white letter-spacing-tight">TimeSense</span>
+      </div>
+      <h1 class="auth-brand-name">Join Your Team Workspace</h1>
+      <p class="auth-brand-tagline">
+        Create your TimeSense profile to begin logging hours, tracking tasks with automated AI tagging, and collaborating with your team.
+      </p>
+
+      <div class="auth-features">
+        <div class="auth-feature-item">
+          <i class="bi bi-clock-history"></i>
+          <div>
+            <div class="fw-semibold text-white">Effortless Logging</div>
+            <div class="small opacity-75">Quickly track tasks with intuitive project and date controls</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <i class="bi bi-magic"></i>
+          <div>
+            <div class="fw-semibold text-white">AI-Assisted Categorization</div>
+            <div class="small opacity-75">NLP suggestions eliminate manual timesheet tagging</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <i class="bi bi-shield-lock"></i>
+          <div>
+            <div class="fw-semibold text-white">Enterprise Security</div>
+            <div class="small opacity-75">Role-based access with encrypted credentials</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-footer-note">
+      <span>&copy; 2026 TimeSense Inc. All rights reserved. Secure Enterprise Portal.</span>
+    </div>
+  </div>
+
+  <!-- ── Right Registration Form ───────────────────────────────────────────── -->
+  <div class="auth-right">
+    <div class="auth-card" style="max-width: 480px;">
+      <div class="auth-card-header">
+        <div class="d-flex align-items-center gap-2 mb-2 d-lg-none">
+          <div class="brand-icon-wrapper" style="width:32px;height:32px;font-size:1rem;">
+            <i class="bi bi-stopwatch"></i>
+          </div>
+          <span class="fs-5 fw-bold text-dark">TimeSense</span>
+        </div>
+        <h2>Create Account</h2>
+        <p>Set up your employee or manager account</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.register') }}" autocomplete="on">
+        <div class="row g-3 mb-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="name">Full Name</label>
+            <div class="input-group-custom">
+              <i class="bi bi-person input-icon"></i>
+              <input type="text" class="form-control form-control-custom" id="name" name="name"
+                     placeholder="Jane Doe" required autocomplete="name" />
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="email">Work Email Address</label>
+            <div class="input-group-custom">
+              <i class="bi bi-envelope input-icon"></i>
+              <input type="email" class="form-control form-control-custom" id="email" name="email"
+                     placeholder="jane@company.com" required autocomplete="email" />
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="department">Department</label>
+            <div class="input-group-custom">
+              <i class="bi bi-building input-icon"></i>
+              <input type="text" class="form-control form-control-custom" id="department" name="department"
+                     placeholder="Engineering" />
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="role">Role</label>
+            <div class="input-group-custom">
+              <i class="bi bi-shield-check input-icon"></i>
+              <select class="form-control form-control-custom" id="role" name="role">
+                <option value="employee">Employee</option>
+                <option value="manager">Manager</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="password">Password</label>
+            <div class="input-group-custom">
+              <i class="bi bi-lock input-icon"></i>
+              <input type="password" class="form-control form-control-custom" id="password" name="password"
+                     placeholder="At least 6 characters" required autocomplete="new-password" />
+              <button type="button" class="btn-eye" onclick="togglePassword('password')" aria-label="Toggle password visibility">
+                <i class="bi bi-eye" id="eye-password"></i>
+              </button>
+            </div>
+            <div class="text-muted small mt-1" style="font-size:0.75rem;">
+              Must be at least 6 characters in length.
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary-custom w-100 py-3 mb-3">
+          <i class="bi bi-person-plus-fill fs-5"></i>
+          <span class="fs-6">Register Account</span>
+        </button>
+
+        <div class="text-center mt-3 pt-2 border-top">
+          <p class="text-muted small mb-0">
+            Already have an account?
+            <a href="{{ url_for('auth.login') }}" class="link-accent ms-1">Sign in &rarr;</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

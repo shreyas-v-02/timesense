@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}403 — Forbidden{% endblock %}
+{% block page_title %}Access Restricted{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-7 col-lg-5">
+    <div class="card-glass text-center p-4 p-md-5">
+      <div class="p-3 rounded-circle bg-danger-light text-danger mx-auto mb-3" style="width:72px;height:72px;display:flex;align-items:center;justify-content:center;">
+        <i class="bi bi-shield-lock-fill fs-1"></i>
+      </div>
+      <h3 class="fw-bold text-dark mb-2">Access Denied</h3>
+      <p class="text-muted small mb-4 lh-base">
+        You do not have administrative permissions to access this page. This section is restricted to Manager accounts only.
+      </p>
+      <div>
+        <a href="{{ url_for('timesheet.dashboard') }}" class="btn btn-primary-custom d-inline-flex align-items-center gap-2">
+          <i class="bi bi-arrow-left"></i>
+          <span>Return to Dashboard</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

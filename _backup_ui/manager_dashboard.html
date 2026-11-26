@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+{% block title %}Team Overview{% endblock %}
+{% block page_title %}Team Overview{% endblock %}
+
+{% block content %}
+<!-- ── KPI Cards ─────────────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><i class="bi bi-people-fill"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ total_employees }}</div>
+        <div class="kpi-label">Employees</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><i class="bi bi-clock-history"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ "%.0f"|format(total_hours_this_month) }}h</div>
+        <div class="kpi-label">Hours This Month</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon"><i class="bi bi-folder2-open"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ total_projects }}</div>
+        <div class="kpi-label">Active Projects</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="kpi-card kpi-orange">
+      <div class="kpi-icon"><i class="bi bi-journal-check"></i></div>
+      <div class="kpi-body">
+        <div class="kpi-value">{{ total_entries }}</div>
+        <div class="kpi-label">Total Log Entries</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts Row ─────────────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Hours by Project</h5>
+        <span class="badge bg-primary-soft text-primary">This Month</span>
+      </div>
+      <div class="card-glass-body" style="height:280px">
+        {% if proj_labels %}
+          <canvas id="projBar"></canvas>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-bar-chart"></i><p>No data yet.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-pie-chart-fill me-2 text-warning"></i>Category Breakdown</h5>
+        <span class="badge bg-warning-soft text-warning">This Month</span>
+      </div>
+      <div class="card-glass-body" style="height:280px">
+        {% if cat_labels %}
+          <canvas id="catDoughnut"></canvas>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-pie-chart"></i><p>No data yet.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Employee Hours + Anomalies ─────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-person-lines-fill me-2 text-info"></i>Employee Hours This Week</h5>
+      </div>
+      <div class="card-glass-body" style="height:260px">
+        {% if emp_names %}
+          <canvas id="empBar"></canvas>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-person-x"></i><p>No weekly data.</p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <h5><i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Anomaly Flags</h5>
+        <span class="badge bg-danger-soft text-danger">This Week</span>
+      </div>
+      <div class="card-glass-body">
+        {% if anomalies %}
+          {% for a in anomalies %}
+          <div class="anomaly-item anomaly-{{ a.badge }}">
+            <div class="anomaly-icon">
+              {% if a.type == 'under' %}
+                <i class="bi bi-arrow-down-circle-fill text-warning"></i>
+              {% else %}
+                <i class="bi bi-arrow-up-circle-fill text-danger"></i>
+              {% endif %}
+            </div>
+            <div class="anomaly-body">
+              <strong>{{ a.name }}</strong>
+              <div class="text-muted small">
+                {{ "%.1f"|format(a.hours) }}h this week —
+                {% if a.type == 'under' %}
+                  <span class="text-warning">Under-logged (< 32h)</span>
+                {% else %}
+                  <span class="text-danger">Over-logged (> 50h)</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state py-4">
+            <i class="bi bi-check-circle-fill text-success" style="font-size:2rem"></i>
+            <p class="mt-2 text-success">All employees on track!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Recent Entries Table ───────────────────────────────────────────────── -->
+<div class="card-glass">
+  <div class="card-glass-header">
+    <h5><i class="bi bi-table me-2 text-success"></i>Recent Team Entries</h5>
+  </div>
+  <div class="card-glass-body p-0">
+    {% if recent_entries %}
+    <div class="table-responsive">
+      <table class="table table-hover ts-table mb-0">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Employee</th>
+            <th>Project</th>
+            <th>Category</th>
+            <th>Hours</th>
+            <th>Description</th>
+            <th>AI Tag</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in recent_entries %}
+          <tr>
+            <td><span class="date-badge">{{ e.date.strftime('%d %b') }}</span></td>
+            <td class="fw-semibold">{{ e.user.name if e.user else '—' }}</td>
+            <td>{{ e.project.name if e.project else '—' }}</td>
+            <td>
+              {% if e.category %}
+                <span class="cat-badge" style="background:{{ e.category.color }}22;color:{{ e.category.color }};border-color:{{ e.category.color }}44">
+                  {{ e.category.name }}
+                </span>
+              {% else %}
+                <span class="cat-badge">Untagged</span>
+              {% endif %}
+            </td>
+            <td><strong>{{ "%.1f"|format(e.hours|float) }}h</strong></td>
+            <td class="text-muted small">{{ e.description[:55] }}{% if e.description|length > 55 %}…{% endif %}</td>
+            <td>
+              {% if e.ai_suggested_category %}
+                <span class="ai-badge">🤖 {{ e.ai_suggested_category }}</span>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5">
+      <i class="bi bi-clipboard2-x"></i><p>No entries yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#a0aec0', font: { size: 11 } } } },
+  scales: {
+    x: { ticks: { color: '#a0aec0' }, grid: { color: '#2d3748' } },
+    y: { ticks: { color: '#a0aec0' }, grid: { color: '#2d3748' } },
+  }
+};
+
+{% if proj_labels %}
+new Chart(document.getElementById('projBar'), {
+  type: 'bar',
+  data: {
+    labels: {{ proj_labels | tojson }},
+    datasets: [{
+      label: 'Hours',
+      data: {{ proj_hours | tojson }},
+      backgroundColor: '#4e73df',
+      borderRadius: 6,
+      hoverBackgroundColor: '#2e59d9',
+    }]
+  },
+  options: { ...chartDefaults, plugins: { legend: { display: false } } }
+});
+{% endif %}
+
+{% if cat_labels %}
+new Chart(document.getElementById('catDoughnut'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ cat_labels | tojson }},
+    datasets: [{
+      data:            {{ cat_hours | tojson }},
+      backgroundColor: {{ cat_colors | tojson }},
+      borderWidth: 2,
+      borderColor: '#1e2235',
+      hoverOffset: 8,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: { legend: { position: 'bottom', labels: { color: '#a0aec0', font: { size: 11 } } } }
+  }
+});
+{% endif %}
+
+{% if emp_names %}
+new Chart(document.getElementById('empBar'), {
+  type: 'bar',
+  data: {
+    labels: {{ emp_names | tojson }},
+    datasets: [{
+      label: 'Hours this week',
+      data: {{ emp_hours | tojson }},
+      backgroundColor: '#1cc88a',
+      borderRadius: 6,
+      hoverBackgroundColor: '#17a673',
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#a0aec0' }, grid: { color: '#2d3748' } },
+      y: { ticks: { color: '#a0aec0' }, grid: { color: '#2d3748' } },
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

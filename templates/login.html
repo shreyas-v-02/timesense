@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Sign In{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <!-- ── Left Branding Showcase ────────────────────────────────────────────── -->
+  <div class="auth-left">
+    <div>
+      <div class="d-inline-flex align-items-center gap-2 mb-3">
+        <div class="brand-icon-wrapper" style="width:44px;height:44px;font-size:1.35rem;">
+          <i class="bi bi-stopwatch"></i>
+        </div>
+        <span class="fs-4 fw-bold text-white letter-spacing-tight">TimeSense</span>
+      </div>
+      <h1 class="auth-brand-name">AI-Powered Timesheet & Analytics</h1>
+      <p class="auth-brand-tagline">
+        Streamline employee work tracking, automate task categorization with NLP, and uncover productivity insights across teams.
+      </p>
+
+      <div class="auth-features">
+        <div class="auth-feature-item">
+          <i class="bi bi-cpu-fill"></i>
+          <div>
+            <div class="fw-semibold text-white">NLP Auto-Tagging Engine</div>
+            <div class="small opacity-75">Machine learning categorization from task descriptions</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <i class="bi bi-speedometer2"></i>
+          <div>
+            <div class="fw-semibold text-white">Real-Time Team Analytics</div>
+            <div class="small opacity-75">Instant visibility into team capacity and project hours</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <i class="bi bi-file-earmark-bar-graph-fill"></i>
+          <div>
+            <div class="fw-semibold text-white">Executive CSV & PDF Reports</div>
+            <div class="small opacity-75">One-click formatted exports for payroll and billing</div>
+          </div>
+        </div>
+        <div class="auth-feature-item">
+          <i class="bi bi-shield-check"></i>
+          <div>
+            <div class="fw-semibold text-white">Workload Anomaly Detection</div>
+            <div class="small opacity-75">Automatic alerts for over-logged and under-logged hours</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-footer-note">
+      <span>&copy; 2026 TimeSense Inc. All rights reserved. Secure Enterprise Portal.</span>
+    </div>
+  </div>
+
+  <!-- ── Right Sign In Form ────────────────────────────────────────────────── -->
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <div class="d-flex align-items-center gap-2 mb-2 d-lg-none">
+          <div class="brand-icon-wrapper" style="width:32px;height:32px;font-size:1rem;">
+            <i class="bi bi-stopwatch"></i>
+          </div>
+          <span class="fs-5 fw-bold text-dark">TimeSense</span>
+        </div>
+        <h2>Sign In</h2>
+        <p>Enter your corporate credentials to access your workspace</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm" autocomplete="on">
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="email">Corporate Email</label>
+          <div class="input-group-custom">
+            <i class="bi bi-envelope input-icon"></i>
+            <input type="email" class="form-control form-control-custom" id="email" name="email"
+                   placeholder="name@company.com" required autocomplete="email" />
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-semibold mb-0" for="password">Password</label>
+          </div>
+          <div class="input-group-custom">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" class="form-control form-control-custom" id="password" name="password"
+                   placeholder="Enter your password" required autocomplete="current-password" />
+            <button type="button" class="btn-eye" onclick="togglePassword('password')" aria-label="Toggle password visibility">
+              <i class="bi bi-eye" id="eye-password"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary-custom w-100 py-3 mb-3" id="loginBtn">
+          <i class="bi bi-box-arrow-in-right fs-5"></i>
+          <span class="fs-6">Sign In to Workspace</span>
+        </button>
+
+        <div class="text-center mt-3 pt-2 border-top">
+          <p class="text-muted small mb-0">
+            Need an account?
+            <a href="{{ url_for('auth.register') }}" class="link-accent ms-1">Create an account &rarr;</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Productivity Analytics{% endblock %}
+
+{% block content %}
+<!-- ── Page Header ────────────────────────────────────────────────────────── -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h4 class="fw-bold mb-1" style="color:var(--text-primary);letter-spacing:-0.02em;">
+      Productivity & AI Analytics
+    </h4>
+    <p class="text-muted mb-0 small">
+      30-day team output velocity, machine learning classification confidence, and project volume distribution.
+    </p>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('manager.manager_dashboard') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+      <i class="bi bi-arrow-left"></i>
+      <span>Team Overview</span>
+    </a>
+  </div>
+</div>
+
+<!-- ── Anomaly Spikes Alert ────────────────────────────────────────────────── -->
+{% if spikes %}
+<div class="alert alert-danger d-flex align-items-start gap-3 mb-4 shadow-sm" style="border-radius:var(--radius-lg);border-color:var(--danger-border);background:var(--danger-light);">
+  <div class="p-2 rounded-circle bg-white text-danger shadow-xs" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  </div>
+  <div class="flex-grow-1">
+    <div class="fw-bold text-danger fs-6 mb-1">Unusual Hours Spike Detected</div>
+    <div class="text-dark small">
+      Statistically significant logging spikes occurred on:
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        {% for s in spikes %}
+          <span class="badge bg-danger shadow-xs px-2 py-1">
+            <i class="bi bi-calendar-event me-1"></i>{{ s.date }}: {{ "%.1f"|format(s.hours|float) }}h logged
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="text-muted small mt-2" style="font-size:0.75rem;">
+      <i class="bi bi-info-circle me-1"></i>Spikes are flagged when daily hours exceed the team mean by more than 2 standard deviations (μ + 2σ).
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── 30-Day Hours Line Chart ─────────────────────────────────────────────── -->
+<div class="card-glass mb-4">
+  <div class="card-glass-header">
+    <div>
+      <h5>
+        <i class="bi bi-graph-up me-2 text-primary"></i>Daily Hours Logged (Last 30 Days)
+      </h5>
+      <p class="text-muted small mb-0 mt-1">Aggregated daily timesheet volume across all employees</p>
+    </div>
+    <span class="badge bg-primary-soft">30-Day Trend</span>
+  </div>
+  <div class="card-glass-body" style="height:340px;position:relative;">
+    <canvas id="lineChart"></canvas>
+  </div>
+</div>
+
+<!-- ── Bottom Charts Row: AI Confidence & Project Distribution ────────────── -->
+<div class="row g-4">
+  <!-- AI Confidence Histogram -->
+  <div class="col-lg-6">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <div>
+          <h5>
+            <i class="bi bi-robot me-2 text-purple" style="color:var(--purple)!important;"></i>NLP Confidence Distribution
+          </h5>
+          <p class="text-muted small mb-0 mt-1">Accuracy ratings from automated category tagging</p>
+        </div>
+        <span class="badge bg-purple-soft text-purple border" style="background:var(--purple-light);color:var(--purple);border-color:var(--purple-border);">
+          All Entries
+        </span>
+      </div>
+      <div class="card-glass-body" style="height:300px;position:relative;">
+        <canvas id="confBar"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entries per Project -->
+  <div class="col-lg-6">
+    <div class="card-glass h-100">
+      <div class="card-glass-header">
+        <div>
+          <h5>
+            <i class="bi bi-kanban-fill me-2 text-warning"></i>Entries per Project
+          </h5>
+          <p class="text-muted small mb-0 mt-1">Timesheet submission volume per project</p>
+        </div>
+        <span class="badge bg-warning-soft">Project Volume</span>
+      </div>
+      <div class="card-glass-body" style="height:300px;position:relative;">
+        {% if proj_count_labels %}
+          <canvas id="projCount"></canvas>
+        {% else %}
+          <div class="empty-state d-flex flex-column align-items-center justify-content-center h-100">
+            <i class="bi bi-folder-x"></i>
+            <p>No project entries recorded yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Chart.js clean light-theme configuration
+const baseChartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      labels: {
+        color: '#475569',
+        font: { family: 'Inter', size: 11, weight: 500 },
+        usePointStyle: true,
+      }
+    },
+    tooltip: {
+      backgroundColor: '#0f172a',
+      titleFont: { family: 'Inter', size: 12, weight: 600 },
+      bodyFont: { family: 'Inter', size: 12 },
+      padding: 10,
+      cornerRadius: 8,
+    }
+  },
+  scales: {
+    x: {
+      ticks: { color: '#64748b', font: { family: 'Inter', size: 11 } },
+      grid: { color: '#f1f5f9' },
+      border: { color: '#e2e8f0' }
+    },
+    y: {
+      ticks: { color: '#64748b', font: { family: 'Inter', size: 11 } },
+      grid: { color: '#f1f5f9' },
+      border: { color: '#e2e8f0' },
+      beginAtZero: true
+    }
+  }
+};
+
+// ── Line Chart (30-day) ───────────────────────────────────────────────────────
+const lineCtx = document.getElementById('lineChart');
+new Chart(lineCtx, {
+  type: 'line',
+  data: {
+    labels: {{ daily_labels | tojson }},
+    datasets: [{
+      label: 'Total Hours',
+      data: {{ daily_hours | tojson }},
+      borderColor: '#2563eb',
+      backgroundColor: 'rgba(37, 99, 235, 0.08)',
+      tension: 0.35,
+      fill: true,
+      pointBackgroundColor: '#2563eb',
+      pointBorderColor: '#ffffff',
+      pointBorderWidth: 2,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      borderWidth: 2.5,
+    }]
+  },
+  options: {
+    ...baseChartOptions,
+    plugins: {
+      ...baseChartOptions.plugins,
+      legend: { display: false },
+      tooltip: {
+        ...baseChartOptions.plugins.tooltip,
+        callbacks: {
+          label: ctx => ` ${ctx.raw} hours recorded`
+        }
+      }
+    },
+    scales: {
+      x: {
+        ...baseChartOptions.scales.x,
+        ticks: { color: '#64748b', maxTicksLimit: 12 }
+      },
+      y: {
+        ...baseChartOptions.scales.y,
+        title: { display: true, text: 'Hours Logged', color: '#94a3b8', font: { size: 11 } }
+      }
+    }
+  }
+});
+
+// ── AI Confidence Bar Chart ───────────────────────────────────────────────────
+const confCtx = document.getElementById('confBar');
+new Chart(confCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ conf_labels | tojson }},
+    datasets: [{
+      label: 'Number of Entries',
+      data: {{ conf_counts | tojson }},
+      backgroundColor: ['#ef4444', '#f59e0b', '#06b6d4', '#10b981'],
+      borderRadius: 6,
+      barPercentage: 0.6,
+    }]
+  },
+  options: {
+    ...baseChartOptions,
+    plugins: {
+      ...baseChartOptions.plugins,
+      legend: { display: false },
+      tooltip: {
+        ...baseChartOptions.plugins.tooltip,
+        callbacks: {
+          label: ctx => ` ${ctx.raw} entries in this confidence range`
+        }
+      }
+    },
+    scales: {
+      x: {
+        ...baseChartOptions.scales.x,
+        title: { display: true, text: 'Confidence Score Interval', color: '#94a3b8', font: { size: 10 } }
+      },
+      y: {
+        ...baseChartOptions.scales.y,
+        title: { display: true, text: 'Timesheet Entries', color: '#94a3b8', font: { size: 10 } }
+      }
+    }
+  }
+});
+
+// ── Entries per Project (Polar Area) ──────────────────────────────────────────
+{% if proj_count_labels %}
+const projCountCtx = document.getElementById('projCount');
+new Chart(projCountCtx, {
+  type: 'polarArea',
+  data: {
+    labels: {{ proj_count_labels | tojson }},
+    datasets: [{
+      data: {{ proj_count_values | tojson }},
+      backgroundColor: [
+        'rgba(37, 99, 235, 0.75)',
+        'rgba(16, 185, 129, 0.75)',
+        'rgba(6, 182, 212, 0.75)',
+        'rgba(245, 158, 11, 0.75)',
+        'rgba(139, 92, 246, 0.75)',
+        'rgba(239, 68, 68, 0.75)'
+      ],
+      borderWidth: 2,
+      borderColor: '#ffffff',
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          color: '#475569',
+          font: { family: 'Inter', size: 11, weight: 500 },
+          usePointStyle: true,
+          padding: 10
+        }
+      },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        padding: 10,
+        cornerRadius: 8,
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.raw} entries`
+        }
+      }
+    },
+    scales: {
+      r: {
+        ticks: { color: '#64748b', backdropColor: 'transparent', font: { size: 10 } },
+        grid: { color: '#f1f5f9' },
+        angleLines: { color: '#e2e8f0' }
+      }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

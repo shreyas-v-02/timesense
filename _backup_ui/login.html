@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <span class="brand-icon-lg">⏱</span>
+      <h1 class="auth-brand-name">TimeSense</h1>
+      <p class="auth-brand-tagline">AI-Powered Employee Timesheet<br>& Productivity Analytics</p>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feature-item">
+        <i class="bi bi-robot"></i>
+        <span>NLP Auto-Tagging Engine</span>
+      </div>
+      <div class="auth-feature-item">
+        <i class="bi bi-graph-up-arrow"></i>
+        <span>Real-time Analytics Dashboard</span>
+      </div>
+      <div class="auth-feature-item">
+        <i class="bi bi-file-earmark-pdf"></i>
+        <span>CSV & PDF Report Export</span>
+      </div>
+      <div class="auth-feature-item">
+        <i class="bi bi-bell-fill"></i>
+        <span>Anomaly Detection & Alerts</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your TimeSense account</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="email">Email Address</label>
+          <div class="input-group-custom">
+            <i class="bi bi-envelope input-icon"></i>
+            <input type="email" class="form-control form-control-custom" id="email" name="email"
+              placeholder="you@company.com" required />
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold" for="password">Password</label>
+          <div class="input-group-custom">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" class="form-control form-control-custom" id="password" name="password"
+              placeholder="Your password" required />
+            <button type="button" class="btn-eye" onclick="togglePassword('password')">
+              <i class="bi bi-eye" id="eye-password"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary-custom w-100 mb-3" id="loginBtn">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </button>
+
+        <p class="text-center text-muted mb-0">
+          Don't have an account?
+          <a href="{{ url_for('auth.register') }}" class="link-accent">Create one →</a>
+        </p>
+      </form>
+
+      <div class="demo-credentials mt-4">
+        <p class="text-muted small text-center mb-2">
+          <i class="bi bi-info-circle"></i> Demo: Register with any email/password
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

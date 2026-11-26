@@ -1,0 +1,345 @@
+{% extends 'base.html' %}
+{% block title %}Log Task{% endblock %}
+{% block page_title %}Log a Task{% endblock %}
+
+{% block content %}
+<!-- ── Page Header ────────────────────────────────────────────────────────── -->
+<div class="mb-4">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <div>
+      <h4 class="fw-bold mb-1" style="color:var(--text-primary);letter-spacing:-0.02em;">
+        Timesheet Entry
+      </h4>
+      <p class="text-muted mb-0 small">
+        Record your project tasks and hours worked. Let our NLP engine recommend category tags automatically.
+      </p>
+    </div>
+    <div>
+      <a href="{{ url_for('timesheet.dashboard') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left"></i>
+        <span>Back to Dashboard</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- ── Task Form ──────────────────────────────────────────────────────────── -->
+  <div class="col-lg-7">
+    <div class="card-glass">
+      <div class="card-glass-header">
+        <h5>
+          <i class="bi bi-pencil-square me-2 text-primary"></i>Task Details
+        </h5>
+        <span class="badge bg-purple-soft text-purple border" style="background:var(--purple-light);color:var(--purple);border-color:var(--purple-border);border-radius:var(--radius-pill);padding:4px 10px;font-size:0.75rem;font-weight:600;">
+          <i class="bi bi-robot me-1"></i>AI Auto-Tagging Active
+        </span>
+      </div>
+      <div class="card-glass-body">
+        <form method="POST" action="{{ url_for('timesheet.log_task') }}" id="taskForm">
+
+          <!-- Description Field with Real-time AI tag -->
+          <div class="mb-4">
+            <label class="form-label" for="description">
+              <span>Task Description <span class="text-danger">*</span></span>
+              <span class="text-primary small fw-medium">
+                <i class="bi bi-magic me-1"></i>AI predicts category as you type
+              </span>
+            </label>
+            <textarea class="form-control form-control-custom" id="description" name="description"
+                      rows="4" placeholder="Describe the task you worked on in detail (e.g. Implemented JWT authentication and password reset endpoints for the API)..."
+                      required style="resize:vertical;"></textarea>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+              <span class="text-muted" style="font-size:0.75rem;">
+                <i class="bi bi-info-circle me-1"></i>Type at least 15 characters to trigger NLP classification
+              </span>
+              <span id="charCount" class="text-muted" style="font-size:0.75rem;">0 chars</span>
+            </div>
+
+            <!-- AI Suggestion Box -->
+            <div id="aiSuggestion" class="ai-suggestion-box d-none mt-3">
+              <div class="ai-loading d-none" id="aiLoading">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                <span class="fw-semibold">Analyzing task description with NLP engine…</span>
+              </div>
+              <div id="aiResult" class="d-none">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="ai-tag-label"><i class="bi bi-stars me-1"></i>Suggested Category:</span>
+                    <span id="aiCategoryBadge" class="cat-badge"></span>
+                    <span id="aiConfidence" class="text-muted small fw-semibold"></span>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1 shadow-sm" id="acceptAI"
+                          onclick="acceptAISuggestion()" style="border-radius:6px;font-weight:600;padding:4px 12px;">
+                    <i class="bi bi-check-lg"></i>
+                    <span>Accept Category</span>
+                  </button>
+                </div>
+                <div class="mt-3 pt-2 border-top border-purple-subtle" style="border-color:rgba(124,58,237,0.15)!important;">
+                  <div class="text-muted small fw-semibold mb-1" style="font-size:0.72rem;letter-spacing:0.04em;text-transform:uppercase;">
+                    Category Probability Distribution
+                  </div>
+                  <div class="ai-score-bars" id="aiScoreBars"></div>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" name="ai_confirmed" id="ai_confirmed" value="0"/>
+          </div>
+
+          <!-- Project & Category Row -->
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label" for="project_id">
+                <span>Project <span class="text-danger">*</span></span>
+              </label>
+              <select class="form-control form-control-custom" id="project_id" name="project_id" required>
+                <option value="">Select a project…</option>
+                {% for p in projects %}
+                  <option value="{{ p.id }}">{{ p.name }}{% if p.client %} ({{ p.client }}){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="category_id">
+                <span>Category</span>
+                <span class="text-muted small fw-normal">Optional / Auto-selected</span>
+              </label>
+              <select class="form-control form-control-custom" id="category_id" name="category_id">
+                <option value="">Uncategorised</option>
+                {% for c in categories %}
+                  <option value="{{ c.id }}" data-color="{{ c.color }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Hours & Date Row -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label" for="hours">
+                <span>Hours Worked <span class="text-danger">*</span></span>
+              </label>
+              <div class="input-group-custom">
+                <i class="bi bi-clock input-icon"></i>
+                <input type="number" class="form-control form-control-custom"
+                       id="hours" name="hours" min="0.25" max="24" step="0.25"
+                       placeholder="e.g. 2.5" required/>
+              </div>
+              <div class="d-flex gap-1 mt-2">
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:0.72rem;border-radius:4px;" onclick="setHours(1)">1h</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:0.72rem;border-radius:4px;" onclick="setHours(2)">2h</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:0.72rem;border-radius:4px;" onclick="setHours(4)">4h</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size:0.72rem;border-radius:4px;" onclick="setHours(8)">8h (Full Day)</button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="date">
+                <span>Work Date <span class="text-danger">*</span></span>
+              </label>
+              <div class="input-group-custom">
+                <i class="bi bi-calendar3 input-icon"></i>
+                <input type="date" class="form-control form-control-custom"
+                       id="date" name="date" value="{{ today }}" required/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="pt-2">
+            <button type="submit" class="btn btn-primary-custom w-100 py-3">
+              <i class="bi bi-check2-circle fs-5"></i>
+              <span class="fs-6">Save Timesheet Entry</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Sidebar Info & Reference ───────────────────────────────────────────── -->
+  <div class="col-lg-5">
+    <!-- AI Engine Guide -->
+    <div class="card-glass mb-4">
+      <div class="card-glass-header">
+        <h6>
+          <i class="bi bi-cpu-fill me-2 text-primary"></i>How Auto-Tagging Works
+        </h6>
+      </div>
+      <div class="card-glass-body">
+        <div class="ai-explainer">
+          <div class="ai-step">
+            <div class="step-num">1</div>
+            <div>
+              <strong class="text-dark">Type task details</strong>
+              <div class="text-muted small">Write natural language notes explaining what you worked on.</div>
+            </div>
+          </div>
+          <div class="ai-step">
+            <div class="step-num">2</div>
+            <div>
+              <strong class="text-dark">TF-IDF Feature Extraction</strong>
+              <div class="text-muted small">The model extracts n-grams and technical terminology from your input.</div>
+            </div>
+          </div>
+          <div class="ai-step">
+            <div class="step-num">3</div>
+            <div>
+              <strong class="text-dark">Classification & Probabilities</strong>
+              <div class="text-muted small">Logistic Regression predicts the category with confidence ratings.</div>
+            </div>
+          </div>
+          <div class="ai-step">
+            <div class="step-num">4</div>
+            <div>
+              <strong class="text-dark">One-Click Auto-Select</strong>
+              <div class="text-muted small">Click "Accept Category" to fill the dropdown automatically.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Legend Card -->
+    <div class="card-glass">
+      <div class="card-glass-header">
+        <h6>
+          <i class="bi bi-tags-fill me-2 text-warning"></i>Active Categories
+        </h6>
+        <span class="badge bg-light text-secondary border small">{{ categories|length }} tags</span>
+      </div>
+      <div class="card-glass-body">
+        <div class="cat-legend">
+          {% for c in categories %}
+          <div class="cat-legend-item" title="{{ c.name }}" onclick="selectCategory('{{ c.id }}')" style="cursor:pointer;">
+            <span class="cat-dot" style="background:{{ c.color }};"></span>
+            <span>{{ c.name }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="mt-3 text-muted small" style="font-size:0.78rem;">
+          <i class="bi bi-hand-index-thumb me-1"></i>Click any category above to quickly select it in the form.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Category name → id & color map for auto-selecting dropdown
+const categoryMap = {
+  {% for c in categories %}
+  "{{ c.name }}": { id: "{{ c.id }}", color: "{{ c.color }}" },
+  {% endfor %}
+};
+
+let autoTagTimeout = null;
+const descEl = document.getElementById('description');
+const charCountEl = document.getElementById('charCount');
+
+// Update character counter and trigger AI classification
+descEl.addEventListener('input', function () {
+  const text = this.value;
+  charCountEl.textContent = `${text.length} chars`;
+
+  clearTimeout(autoTagTimeout);
+  const trimmed = text.trim();
+  if (trimmed.length < 15) {
+    document.getElementById('aiSuggestion').classList.add('d-none');
+    return;
+  }
+  autoTagTimeout = setTimeout(() => fetchAITag(trimmed), 600);
+});
+
+function setHours(h) {
+  document.getElementById('hours').value = h;
+}
+
+function selectCategory(id) {
+  const sel = document.getElementById('category_id');
+  if (sel) {
+    sel.value = id;
+  }
+}
+
+async function fetchAITag(text) {
+  const box     = document.getElementById('aiSuggestion');
+  const loading = document.getElementById('aiLoading');
+  const result  = document.getElementById('aiResult');
+
+  box.classList.remove('d-none');
+  loading.classList.remove('d-none');
+  result.classList.add('d-none');
+
+  try {
+    const res = await fetch('/api/auto-tag', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: text }),
+    });
+
+    if (!res.ok) throw new Error('API response failed');
+
+    const data = await res.json();
+
+    loading.classList.add('d-none');
+    result.classList.remove('d-none');
+
+    const cat  = data.category;
+    const conf = data.confidence_pct;
+    const info = categoryMap[cat];
+
+    const badge = document.getElementById('aiCategoryBadge');
+    badge.innerHTML = `<span class="cat-dot" style="background:${info?.color || '#3b82f6'}"></span> ${cat}`;
+    badge.style.background  = info ? info.color + '18' : '#3b82f618';
+    badge.style.color       = info ? info.color        : '#2563eb';
+    badge.style.borderColor = info ? info.color + '44' : '#93c5fd';
+
+    document.getElementById('aiConfidence').textContent = `• ${conf}% confidence`;
+
+    // Top score bars
+    const barsDiv = document.getElementById('aiScoreBars');
+    const scores  = data.all_scores || {};
+    const sorted  = Object.entries(scores).sort((a,b) => b[1] - a[1]).slice(0, 4);
+
+    barsDiv.innerHTML = sorted.map(([label, pct]) => {
+      const col = categoryMap[label]?.color || '#3b82f6';
+      return `
+        <div class="score-bar-row">
+          <span class="score-bar-label text-truncate" title="${label}">${label}</span>
+          <div class="score-bar-track">
+            <div class="score-bar-fill" style="width:${pct}%;background:${col}"></div>
+          </div>
+          <span class="score-bar-pct">${pct}%</span>
+        </div>`;
+    }).join('');
+
+    // Store suggestion data on accept button
+    const acceptBtn = document.getElementById('acceptAI');
+    acceptBtn.dataset.cat = cat;
+    acceptBtn.dataset.catId = info?.id || '';
+    acceptBtn.innerHTML = '<i class="bi bi-check-lg"></i><span>Accept Category</span>';
+    acceptBtn.className = 'btn btn-sm btn-success d-inline-flex align-items-center gap-1 shadow-sm';
+    acceptBtn.disabled = false;
+
+  } catch (err) {
+    loading.classList.add('d-none');
+  }
+}
+
+function acceptAISuggestion() {
+  const btn   = document.getElementById('acceptAI');
+  const catId = btn.dataset.catId;
+  const sel   = document.getElementById('category_id');
+
+  if (catId && sel) {
+    sel.value = catId;
+    document.getElementById('ai_confirmed').value = '1';
+    btn.innerHTML = '<i class="bi bi-check-circle-fill"></i><span>Accepted</span>';
+    btn.className = 'btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1';
+    btn.disabled = true;
+  }
+}
+</script>
+{% endblock %}

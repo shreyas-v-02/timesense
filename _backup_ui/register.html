@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Register{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <span class="brand-icon-lg">⏱</span>
+      <h1 class="auth-brand-name">TimeSense</h1>
+      <p class="auth-brand-tagline">AI-Powered Employee Timesheet<br>& Productivity Analytics</p>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feature-item">
+        <i class="bi bi-robot"></i>
+        <span>NLP Auto-Tagging Engine</span>
+      </div>
+      <div class="auth-feature-item">
+        <i class="bi bi-graph-up-arrow"></i>
+        <span>Real-time Analytics Dashboard</span>
+      </div>
+      <div class="auth-feature-item">
+        <i class="bi bi-file-earmark-pdf"></i>
+        <span>CSV & PDF Report Export</span>
+      </div>
+      <div class="auth-feature-item">
+        <i class="bi bi-bell-fill"></i>
+        <span>Anomaly Detection & Alerts</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Create Account</h2>
+        <p>Join TimeSense — it's free</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.register') }}">
+        <div class="row g-3 mb-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="name">Full Name</label>
+            <div class="input-group-custom">
+              <i class="bi bi-person input-icon"></i>
+              <input type="text" class="form-control form-control-custom" id="name" name="name" placeholder="John Smith"
+                required />
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="email">Email Address</label>
+            <div class="input-group-custom">
+              <i class="bi bi-envelope input-icon"></i>
+              <input type="email" class="form-control form-control-custom" id="email" name="email"
+                placeholder="you@company.com" required />
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="department">Department</label>
+            <div class="input-group-custom">
+              <i class="bi bi-building input-icon"></i>
+              <input type="text" class="form-control form-control-custom" id="department" name="department"
+                placeholder="Engineering" />
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold" for="role">Role</label>
+            <div class="input-group-custom">
+              <i class="bi bi-shield input-icon"></i>
+              <select class="form-control form-control-custom" id="role" name="role">
+                <option value="employee">Employee</option>
+                <option value="manager">Manager</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold" for="password">Password</label>
+            <div class="input-group-custom">
+              <i class="bi bi-lock input-icon"></i>
+              <input type="password" class="form-control form-control-custom" id="password" name="password"
+                placeholder="At least 6 characters" required />
+              <button type="button" class="btn-eye" onclick="togglePassword('password')">
+                <i class="bi bi-eye" id="eye-password"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary-custom w-100 mb-3">
+          <i class="bi bi-person-plus-fill me-2"></i>Create Account
+        </button>
+
+        <p class="text-center text-muted mb-0">
+          Already have an account?
+          <a href="{{ url_for('auth.login') }}" class="link-accent">Sign in →</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

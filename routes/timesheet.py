@@ -48,7 +48,7 @@ def dashboard():
 
     cat_labels = [r[0] for r in cat_data]
     cat_colors = [r[1] for r in cat_data]
-    cat_hours  = [float(r[2]) for r in cat_data]
+    cat_hours  = [float(r[2] or 0) for r in cat_data]
 
     return render_template('dashboard.html',
                            entries=entries,

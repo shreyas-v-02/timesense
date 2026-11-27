@@ -47,7 +47,7 @@ def create_app():
     # ── 404 handler ──────────────────────────────────────────────────────
     @app.errorhandler(404)
     def not_found(e):
-        return render_template('403.html'), 404
+        return render_template('404.html'), 404
 
     # ── Create tables (if they don't exist) ──────────────────────────────
     with app.app_context():

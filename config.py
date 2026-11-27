@@ -2,23 +2,27 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv()
-os.environ.setdefault('DISABLE_SQLALCHEMY_CEXT', '1')
+os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT", "1")
+
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
 
 class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY', 'timesense-super-secret-key-2024')
 
-    # ── MySQL connection ──────────────────────────────────────────────────────
-    MYSQL_HOST     = os.environ.get('MYSQL_HOST',     'localhost')
-    MYSQL_USER     = os.environ.get('MYSQL_USER',     'root')
-    MYSQL_PASSWORD = os.environ.get('MYSQL_PASSWORD', 'root')   # ← change this
-    MYSQL_DB       = os.environ.get('MYSQL_DB',       'timesense')
-    MYSQL_PORT     = int(os.environ.get('MYSQL_PORT', 3306))
+    SECRET_KEY = os.environ.get("SECRET_KEY", "temporary-secret-key")
 
-    SQLALCHEMY_DATABASE_URI = (
-        f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASSWORD}"
-        f"@{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DB}"
-    )
+    # Use Render/Railway cloud DB if provided, otherwise fall back to SQLite
+    DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("MYSQL_PUBLIC_URL")
+
+    if DATABASE_URL:
+        if DATABASE_URL.startswith("mysql://"):
+            DATABASE_URL = DATABASE_URL.replace("mysql://", "mysql+pymysql://", 1)
+        elif DATABASE_URL.startswith("postgres://"):
+            DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+        SQLALCHEMY_DATABASE_URI = DATABASE_URL
+    else:
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.join(BASE_DIR, 'timesence.db')}"
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # ── Upload / export paths ─────────────────────────────────────────────────
-    EXPORT_FOLDER = os.path.join(os.path.dirname(__file__), 'exports')
+    EXPORT_FOLDER = os.path.join(BASE_DIR, "exports")
